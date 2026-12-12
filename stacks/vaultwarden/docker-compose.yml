@@ -1,0 +1,33 @@
+services:
+  vaultwarden:
+    image: vaultwarden/server:1.37.5
+    container_name: vaultwarden
+    user: 65534:65534
+    environment:
+      - TZ=Europe/Paris
+      - DOMAIN=${DOMAIN}
+      - SIGNUPS_ALLOWED=${SIGNUPS_ALLOWED}
+      - ROCKET_PORT=8080
+    volumes:
+      - /opt/vaultwarden/data:/data
+    ports:
+      - ${BIND_IP}:8222:8080
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    restart: unless-stopped
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=vaultwarden
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=vaultwarden
+      - dokploy.service=vaultwarden

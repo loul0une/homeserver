@@ -1,0 +1,9 @@
+# nom|chemin du dossier contenant le compose|options (nodockerfile)
+# Dossiers gérés par Dokploy : lecture seule, jamais modifiés par l'export.
+media-stack|/etc/dokploy/compose/media-mediastack-inygge/code|
+dockertools|/etc/dokploy/compose/dockertools-socketproxywud-856zwn/code|
+homarr|/etc/dokploy/compose/homarr-gekzu7/code|
+vaultwarden|/etc/dokploy/compose/vaultwarden-zafrq6/code|
+zomboid|/etc/dokploy/compose/zomboid-bbdq9r/code|
+zomboid-bot|/etc/dokploy/compose/zomboid-bot-rxk1wz/code|
+agentapp|/etc/dokploy/compose/agentapp-znm0ga/code|nodockerfile

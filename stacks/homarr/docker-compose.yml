@@ -1,0 +1,38 @@
+services:
+  homarr:
+    image: ghcr.io/homarr-labs/homarr:v2.15.0
+    container_name: homarr
+    environment:
+      TZ: Europe/Paris
+      SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY}
+      DOCKER_ENDPOINTS: '[{"id":"socket-proxy","name":"Docker (lecture seule)","kind":"docker", "transport":{"type":"tcp","host":"socket-proxy","port":2375,"allowInsecure":true}, "capabilities":["inventory"]}]'
+    volumes:
+      - homarr_appdata:/appdata
+    ports:
+      - ${LAN_IP}:7575:7575
+      - ${TS_IP}:7575:7575
+    networks:
+      - default
+      - socket-proxy
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    restart: unless-stopped
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=homarr
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=homarr
+      - dokploy.service=homarr
+networks:
+  socket-proxy:
+    external: true
+volumes:
+  homarr_appdata: null

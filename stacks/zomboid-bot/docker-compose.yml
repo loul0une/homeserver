@@ -1,0 +1,46 @@
+services:
+  zomboid-bot:
+    image: python:3.14-slim
+    container_name: zomboid-bot
+    restart: unless-stopped
+    user: 1000:1000
+    command:
+      - python
+      - -u
+      - /app/bot.py
+    environment:
+      TZ: Europe/Paris
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?variable Dokploy manquante}
+    volumes:
+      - /opt/gameservers/zomboid-bot/app:/app:ro
+      - /opt/gameservers/zomboid-bot/config:/config:ro
+      - /opt/gameservers/zomboid-bot/queue:/queue
+      - /opt/gameservers/zomboid-bot/bot-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+          cpus: "0.25"
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=gameservers
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=zomboid-bot
+      - dokploy.service=zomboid-bot

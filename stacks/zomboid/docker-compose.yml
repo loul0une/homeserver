@@ -1,0 +1,51 @@
+services:
+  zomboid:
+    image: danixu86/project-zomboid-dedicated-server:42.20.4-release-2
+    container_name: zomboid
+    restart: no
+    stop_grace_period: 120s
+    environment:
+      TZ: Europe/Paris
+      FORCEUPDATE: ${FORCEUPDATE:-true}
+      LANG: en_US.UTF-8
+      SERVERNAME: ${ZOMBOID_SERVERNAME:?variable Dokploy manquante}
+      PASSWORD: ${ZOMBOID_SERVER_PASSWORD:?variable Dokploy manquante}
+      ADMINUSERNAME: admin
+      ADMINPASSWORD: ${ZOMBOID_ADMIN_PASSWORD:-}
+      PUBLIC: "false"
+      NOSTEAM: "False"
+      PORT: "16261"
+      UDPPORT: "16262"
+      MIN_MEMORY: 1024m
+      MAX_MEMORY: 6144m
+      MOD_IDS: ""
+      WORKSHOP_IDS: ""
+    ports:
+      - ${LAN_IP:?variable Dokploy manquante}:16261:16261/udp
+      - ${LAN_IP}:16262:16262/udp
+      - ${TS_IP:?variable Dokploy manquante}:16261:16261/udp
+      - ${TS_IP}:16262:16262/udp
+    volumes:
+      - /opt/gameservers/zomboid/data:/home/steam/Zomboid
+    security_opt:
+      - no-new-privileges:true
+    memswap_limit: 8g
+    deploy:
+      resources:
+        limits:
+          memory: 8g
+          cpus: "4"
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=gameservers
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=zomboid
+      - dokploy.service=zomboid

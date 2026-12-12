@@ -1,0 +1,323 @@
+services:
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      - VPN_SERVICE_PROVIDER=protonvpn
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+      - SERVER_COUNTRIES=${SERVER_COUNTRIES}
+      - PORT_FORWARD_ONLY=on
+      - VPN_PORT_FORWARDING=on
+      - VPN_PORT_FORWARDING_UP_COMMAND=${VPN_PORT_FORWARDING_UP_COMMAND}
+      - VPN_PORT_FORWARDING_DOWN_COMMAND=${VPN_PORT_FORWARDING_DOWN_COMMAND}
+      - TZ=${TZ}
+    ports:
+      - ${LAN_IP}:8080:8080
+      - ${TS_IP}:8080:8080
+      - ${LAN_IP}:7476:7476
+      - ${TS_IP}:7476:7476
+    volumes:
+      - ${CONFIG_DIR}/gluetun:/gluetun
+    restart: always
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=media
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=media-stack
+      - dokploy.service=gluetun
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    network_mode: service:gluetun
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - WEBUI_PORT=8080
+    volumes:
+      - ${CONFIG_DIR}/qbittorrent:/config
+      - ${DATA_DIR}/torrents:/data/torrents
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2000M
+    restart: always
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=media
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=media-stack
+      - dokploy.service=qbittorrent
+  qui:
+    image: ghcr.io/autobrr/qui:latest
+    container_name: qui
+    network_mode: service:gluetun
+    depends_on:
+      - gluetun
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - QUI__HOST=0.0.0.0
+      - QUI__PORT=7476
+    volumes:
+      - ${CONFIG_DIR}/qui:/config
+    restart: always
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=media
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=media-stack
+      - dokploy.service=qui
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    dns:
+      - 94.140.14.14
+      - 94.140.15.15
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${CONFIG_DIR}/prowlarr:/config
+    ports:
+      - ${LAN_IP}:9696:9696
+      - ${TS_IP}:9696:9696
+    restart: always
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=media
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=media-stack
+      - dokploy.service=prowlarr
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    dns:
+      - 94.140.14.14
+      - 94.140.15.15
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${CONFIG_DIR}/sonarr:/config
+      - ${DATA_DIR}:/data
+    ports:
+      - ${LAN_IP}:8989:8989
+      - ${TS_IP}:8989:8989
+    restart: always
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=media
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=media-stack
+      - dokploy.service=sonarr
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    dns:
+      - 94.140.14.14
+      - 94.140.15.15
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${CONFIG_DIR}/radarr:/config
+      - ${DATA_DIR}:/data
+    ports:
+      - ${LAN_IP}:7878:7878
+      - ${TS_IP}:7878:7878
+    restart: always
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=media
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=media-stack
+      - dokploy.service=radarr
+  recyclarr:
+    image: ghcr.io/recyclarr/recyclarr:9
+    container_name: recyclarr
+    environment:
+      - TZ=Europe/Paris
+      - RECYCLARR_API_KEY=${RECYCLARR_API_KEY}
+    user: ${PUID}:${PGID}
+    volumes:
+      - ${CONFIG_DIR}/recyclarr:/config
+    restart: unless-stopped
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=media
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=media-stack
+      - dokploy.service=recyclarr
+  qbit_manage:
+    image: ghcr.io/stuffanthings/qbit_manage:latest
+    container_name: qbit_manage
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - QBT_SCHEDULE=30
+    volumes:
+      - ${CONFIG_DIR}/qbit_manage:/config
+      - ${DATA_DIR}:/data
+    restart: unless-stopped
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=media
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=media-stack
+      - dokploy.service=qbit_manage
+  jellyfin:
+    image: jellyfin/jellyfin
+    container_name: jellyfin
+    environment:
+      - TZ=Europe/Paris
+    user: ${PUID}:${PGID}
+    group_add:
+      - ${RENDER_GID}
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+    volumes:
+      - ${CONFIG_DIR}/jellyfin/config:/config
+      - ${CONFIG_DIR}/jellyfin/cache:/cache
+      - ${DATA_DIR}/media:/data/media
+    ports:
+      - ${LAN_IP}:8096:8096
+      - ${TS_IP}:8096:8096
+    restart: unless-stopped
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=media
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=media-stack
+      - dokploy.service=jellyfin
+  seerr:
+    image: ghcr.io/seerr-team/seerr:v3.5.2
+    container_name: seerr
+    init: true
+    user: ${PUID}:${PGID}
+    environment:
+      - LOG_LEVEL=info
+      - TZ=${TZ}
+      - PORT=5055
+    volumes:
+      - ${CONFIG_DIR}/seerr:/app/config
+    ports:
+      - ${LAN_IP}:5055:5055
+      - ${TS_IP}:5055:5055
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:5055/api/v1/status || exit 1
+      start_period: 20s
+      timeout: 3s
+      interval: 15s
+      retries: 3
+    restart: always
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=media
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=media-stack
+      - dokploy.service=seerr
+  cross-seed:
+    image: crossseed/cross-seed
+    container_name: cross-seed
+    environment:
+      - TZ=Europe/Paris
+    user: ${PUID}:${PGID}
+    command: daemon
+    volumes:
+      - ${CONFIG_DIR}/cross-seed:/config
+      - ${DATA_DIR}:/data
+    restart: always
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=media
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=media-stack
+      - dokploy.service=cross-seed
+  beszel-hub:
+    image: henrygd/beszel
+    container_name: beszel
+    volumes:
+      - ${CONFIG_DIR}/beszel:/beszel_data
+    ports:
+      - ${LAN_IP}:8090:8090
+      - ${TS_IP}:8090:8090
+    restart: always
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=media
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=media-stack
+      - dokploy.service=beszel-hub
+  beszel-agent:
+    image: henrygd/beszel-agent
+    container_name: beszel-agent
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ${CONFIG_DIR}/beszel-agent:/var/lib/beszel-agent
+    environment:
+      LISTEN: 45876
+      KEY: ${SSH_KEY_BESZEL}
+      TOKEN: ${TOKEN_BESZEL}
+      HUB_URL: http://${LAN_IP}:8090
+      DOCKER_HOST: tcp://127.0.0.1:2375
+    labels:
+      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
+      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
+      - dokploy.project=media
+      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
+      - dokploy.environment=production
+      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
+      - dokploy.application=media-stack
+      - dokploy.service=beszel-agent
