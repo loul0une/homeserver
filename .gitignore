@@ -1,0 +1,52 @@
+# =====================================================================
+# Strict allowlist: everything is ignored unless explicitly allowed.
+# Never commit data, volumes, databases, certificates, keys or real .env.
+# =====================================================================
+
+# 1. Ignore everything
+*
+
+# 2. Let git walk into folders (files inside stay ignored)
+!*/
+
+# 3. Allowed files only
+!/.gitignore
+!/README.md
+!/docs/**/*.md
+!/scripts/*.sh
+!/scripts/stacks.list
+!**/docker-compose.yml
+!**/docker-compose.yaml
+!**/docker-compose.*.yml
+!**/docker-compose.*.yaml
+!**/compose.yml
+!**/compose.yaml
+!**/Dockerfile
+!**/*.Dockerfile
+!**/.env.example
+!**/*.env.example
+
+# 4. Safety net: always ignored, even if matched above
+**/.env
+**/*.env
+**/.env.*
+!**/.env.example
+!**/*.env.example
+**/*.key
+**/*.pem
+**/*.crt
+**/*.p12
+**/*.pfx
+**/*secret*
+**/*password*
+**/*token*
+**/data/**
+**/config/**
+**/appdata/**
+**/db/**
+**/*.db
+**/*.sqlite*
+**/*.log
+**/*.bak
+**/*.override.yml
+**/*.override.yaml
