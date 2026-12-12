@@ -4,12 +4,3 @@ services:
     ports:
       - ${AGENT_MAP_BIND:-0.0.0.0}:${AGENT_MAP_PORT:-8787}:80
     restart: unless-stopped
-    labels:
-      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
-      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
-      - dokploy.project=Self-app
-      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
-      - dokploy.environment=production
-      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
-      - dokploy.application=agent-app
-      - dokploy.service=agent-map

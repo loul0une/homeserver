@@ -2,10 +2,11 @@
 # Export de la configuration des stacks vers <depot>/stacks/<stack>/
 #
 # - copie le compose (et le Dockerfile sauf option "nodockerfile") ;
-# - remplace les identifiants internes Dokploy (labels dokploy.*.id) par des
-#   variables ${DOKPLOY_*_ID} DANS LA COPIE SEULEMENT ;
-# - génère .env.example : noms de variables uniquement, jamais de valeur ;
-# - ne copie JAMAIS de .env, données, volumes, bases, certificats ou clés.
+# - SUPPRIME les labels dokploy.* DANS LA COPIE (et le bloc labels: s'il devient vide) ;
+# - génère .env.example avec UNIQUEMENT les variables référencées par ${...}
+#   dans le compose copié, sans aucune valeur ;
+# - ne lit aucun .env et ne copie JAMAIS de .env, données, volumes, bases,
+#   certificats ou clés.
 #
 # Lit scripts/stacks.list (nom|chemin|options). Idempotent : peut être relancé.
 # Ne fait aucune opération git, ne touche à aucun fichier en service.
@@ -23,30 +24,43 @@ warn() { echo "ATTENTION: $*" >&2; }
 [ -f "$LIST" ] || fail "scripts/stacks.list introuvable"
 mkdir -p "$OUT"
 
-# Mot-clé "nom=" des affectations d'un .env (stdin -> stdout), sans aucune valeur.
-# Commentaires et lignes vides conservés ; un commentaire du type "# NOM=valeur"
-# perd sa valeur ; les lignes qui ne sont pas des affectations sont ignorées.
-names_only() {
+# Supprime les labels dokploy.* (forme liste "- dokploy.x=v" ou map "dokploy.x: v").
+# Si un bloc labels: ne contient plus rien, la clé labels: est supprimée aussi.
+strip_dokploy_labels() {
   awk '
-    /^[[:space:]]*$/ { print; next }
-    /^[[:space:]]*#[[:space:]]*(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*=/ {
-      sub(/=.*/, "="); print; next }
-    /^[[:space:]]*#/ { print; next }
-    match($0, /^[[:space:]]*(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*=/) {
-      l = substr($0, 1, RLENGTH)
-      sub(/^[[:space:]]*(export[[:space:]]+)?/, "", l)
-      print l; next }
+    function flush() {
+      if (inl) {
+        if (nk > 0) printf "%s\n%s", hold, buf
+        inl = 0; hold = ""; buf = ""; nk = 0
+      }
+    }
+    {
+      line = $0
+      if (inl) {
+        if (line ~ /^[[:space:]]*$/) { buf = buf line "\n"; next }
+        match(line, /^[[:space:]]*/); ind = RLENGTH
+        isitem = (line ~ /^[[:space:]]*-[[:space:]]/)
+        if (ind > lbase || (ind == lbase && isitem)) {
+          if (line ~ /^[[:space:]]*-[[:space:]]*["\047]?dokploy\./) next
+          if (line ~ /^[[:space:]]*["\047]?dokploy\.[^:]*:/) next
+          buf = buf line "\n"; nk++; next
+        }
+        flush()
+      }
+      if (line ~ /^[[:space:]]*labels:[[:space:]]*$/) {
+        inl = 1; hold = line; match(line, /^[[:space:]]*/); lbase = RLENGTH
+        buf = ""; nk = 0; next
+      }
+      print line
+    }
+    END { flush() }
   '
 }
 
-# Noms des variables qui portent une valeur non vide (stdin), pour avertir.
-names_with_value() {
-  awk '
-    match($0, /^[[:space:]]*(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*=/) {
-      n = substr($0, 1, RLENGTH); v = substr($0, RLENGTH + 1)
-      sub(/^[[:space:]]*(export[[:space:]]+)?/, "", n); sub(/=$/, "", n)
-      if (v != "") print n }
-  '
+# Noms des variables référencées par ${NOM...} (stdin), dans l'ordre d'apparition.
+# Les "$${...}" (échappement d'un $ littéral) sont ignorés.
+referenced_vars() {
+  grep -oE '(^|[^$])\$\{[A-Za-z_][A-Za-z0-9_]*' | sed -E 's/^.*\$\{//' | awk '!seen[$0]++' || true
 }
 
 declare -A seen=()
@@ -72,9 +86,11 @@ while IFS='|' read -r name src opts || [ -n "${name:-}" ]; do
         "$dest"/compose.yml "$dest"/compose.yaml \
         "$dest"/Dockerfile "$dest"/*.Dockerfile "$dest"/.env.example
 
-  # 1. Compose : identifiants internes Dokploy remplacés par des variables.
-  sed -E 's/^([[:space:]]*-[[:space:]]*)dokploy\.([a-z_]+)\.id=.*$/\1dokploy.\2.id=${DOKPLOY_\U\2_ID}/' \
-    "$src/$compose" > "$dest/$compose"
+  # 1. Compose : labels dokploy.* supprimés dans la copie.
+  strip_dokploy_labels < "$src/$compose" > "$dest/$compose"
+  if grep -q 'dokploy\.' "$dest/$compose"; then
+    fail "$name : il reste une référence dokploy.* dans la copie du compose"
+  fi
   files="$compose"
 
   # 2. Dockerfile(s) à la racine du dossier, sauf option nodockerfile.
@@ -86,34 +102,20 @@ while IFS='|' read -r name src opts || [ -n "${name:-}" ]; do
     done
   fi
 
-  # 3. .env.example : jamais de valeur.
-  tmp="$(mktemp)"
-  if [ -f "$src/.env.example" ]; then
-    # Existant sur le serveur : copié, puis valeurs retirées si besoin.
-    withval="$(names_with_value < "$src/.env.example" | paste -sd, -)"
-    [ -z "$withval" ] || warn "$name : .env.example du serveur contenait des valeurs (retirées de la copie) pour : $withval"
-    names_only < "$src/.env.example" > "$tmp"
-  elif [ -f "$src/.env" ]; then
-    {
-      echo "# Noms des variables attendues. Valeurs a renseigner dans l'interface Dokploy."
-      names_only < "$src/.env"
-    } > "$tmp"
-  else
-    warn "$name : ni .env ni .env.example, .env.example vide"
-    echo "# Aucune variable" > "$tmp"
-  fi
-  # Variables introduites par la copie du compose (identifiants Dokploy).
-  for v in $(grep -oE 'DOKPLOY_[A-Z_]+_ID' "$dest/$compose" | sort -u); do
-    grep -qE "^${v}=" "$tmp" || echo "${v}=" >> "$tmp"
-  done
-  mv "$tmp" "$dest/.env.example"
+  # 3. .env.example : uniquement les variables référencées par ${...}, jamais de valeur.
+  nvars=0
+  : > "$dest/.env.example"
+  while IFS= read -r v; do
+    [ -n "$v" ] || continue
+    echo "${v}=" >> "$dest/.env.example"
+    nvars=$((nvars+1))
+  done < <(referenced_vars < "$dest/$compose")
   chmod 644 "$dest/.env.example"
-  files="$files, .env.example"
+  files="$files, .env.example ($nvars variable(s))"
 
   # Contrôle : aucune valeur dans le .env.example produit.
-  if grep -nE '^[[:space:]]*(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*=.+' "$dest/.env.example" >/dev/null; then
-    names="$(names_with_value < "$dest/.env.example" | paste -sd, -)"
-    fail "$name : le .env.example contient encore une valeur pour : $names"
+  if grep -qE '=.' "$dest/.env.example"; then
+    fail "$name : le .env.example contient une valeur"
   fi
 
   exported+=("$name")

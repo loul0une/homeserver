@@ -31,15 +31,6 @@ services:
         max-size: 10m
         max-file: "3"
     restart: unless-stopped
-    labels:
-      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
-      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
-      - dokploy.project=docker-tools
-      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
-      - dokploy.environment=production
-      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
-      - dokploy.application=socket-proxy-wud
-      - dokploy.service=socket-proxy
   socket-proxy-beszel:
     image: ghcr.io/tecnativa/docker-socket-proxy:v0.5.0
     container_name: socket-proxy-beszel
@@ -74,15 +65,6 @@ services:
         max-size: 10m
         max-file: "3"
     restart: unless-stopped
-    labels:
-      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
-      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
-      - dokploy.project=docker-tools
-      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
-      - dokploy.environment=production
-      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
-      - dokploy.application=socket-proxy-wud
-      - dokploy.service=socket-proxy-beszel
   wud:
     image: ghcr.io/getwud/wud:9.10.1
     container_name: wud
@@ -112,15 +94,6 @@ services:
         max-size: 10m
         max-file: "3"
     restart: unless-stopped
-    labels:
-      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
-      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
-      - dokploy.project=docker-tools
-      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
-      - dokploy.environment=production
-      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
-      - dokploy.application=socket-proxy-wud
-      - dokploy.service=wud
 networks:
   socket-proxy:
     external: true

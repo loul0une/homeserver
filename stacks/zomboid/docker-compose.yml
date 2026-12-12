@@ -40,12 +40,3 @@ services:
       options:
         max-size: 10m
         max-file: "3"
-    labels:
-      - dokploy.organization.id=${DOKPLOY_ORGANIZATION_ID}
-      - dokploy.project.id=${DOKPLOY_PROJECT_ID}
-      - dokploy.project=gameservers
-      - dokploy.environment.id=${DOKPLOY_ENVIRONMENT_ID}
-      - dokploy.environment=production
-      - dokploy.application.id=${DOKPLOY_APPLICATION_ID}
-      - dokploy.application=zomboid
-      - dokploy.service=zomboid
