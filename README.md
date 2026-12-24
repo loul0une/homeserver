@@ -1,15 +1,17 @@
+<p align="right"><a href="README.md"><img src="https://img.shields.io/badge/EN-238636?style=flat-square" alt="EN"/></a> <a href="README.fr.md"><img src="https://img.shields.io/badge/FR-30363d?style=flat-square" alt="FR"/></a> <a href="README.es.md"><img src="https://img.shields.io/badge/ES-30363d?style=flat-square" alt="ES"/></a></p>
+
 # homeserver
 
-**English** · [Español](README.es.md)
-
 Configuration of my Debian 13 homeserver running Docker and Dokploy.
+
+<p align="center"><img src="docs/images/homelab-en.svg" alt="Diagram of my homelab: Seerr, Sonarr/Radarr, Prowlarr, qBittorrent + VPN, Jellyfin, Telegram, Homarr, Beszel, WUD, Vaultwarden, Project Zomboid, Tailscale" width="100%"/></p>
 
 This repository only stores **configuration**:
 
 - `docker-compose.yml` / `compose.yaml` files
 - `Dockerfile`s
 - `.env.example` templates (variable names only, no values)
-- a few redacted screenshots in `docs/images/`
+- a diagram and a few redacted screenshots in `docs/images/`
 
 It never stores data, volumes, databases, real `.env` files, secrets, keys or IP addresses.
 The `.gitignore` is a strict allowlist: anything not explicitly allowed is ignored.
