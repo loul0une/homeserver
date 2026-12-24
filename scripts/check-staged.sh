@@ -25,7 +25,7 @@ MAC_RE='([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}'
 TS_RE='ts\.net'
 SECRET_RE='(password|passwd|secret|token|api[_-]?key|private[_-]?key)[A-Za-z0-9_.-]*["'"'"']?[[:space:]]*[=:][[:space:]]*["'"'"']?[^$[:space:]"'"'"'#]'
 PRIVKEY_RE='BEGIN [A-Z ]*PRIVATE'
-ALLOWED_RE='^(\.gitignore|README\.md|docs/.+\.md|docs/images/[^/]+\.png|scripts/[^/]+\.sh|scripts/stacks\.list|(.+/)?(docker-compose(\.[^/]+)?\.ya?ml|compose\.ya?ml|Dockerfile|[^/]*\.Dockerfile|[^/]*\.env\.example|\.env\.example))$'
+ALLOWED_RE='^(\.gitignore|README(\.es)?\.md|docs/.+\.md|docs/images/[^/]+\.png|scripts/[^/]+\.sh|scripts/stacks\.list|(.+/)?(docker-compose(\.[^/]+)?\.ya?ml|compose\.ya?ml|Dockerfile|[^/]*\.Dockerfile|[^/]*\.env\.example|\.env\.example))$'
 
 # Expansions sûres, neutralisées avant la recherche de secrets : ${X}, ${X:?message}
 # et ${X:-} (défaut vide). Un défaut non vide (${X:-valeur}) reste visible.

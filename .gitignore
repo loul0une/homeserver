@@ -12,6 +12,7 @@
 # 3. Allowed files only
 !/.gitignore
 !/README.md
+!/README.es.md
 !/docs/**/*.md
 !/docs/images/*.png
 !/scripts/*.sh

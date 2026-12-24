@@ -1,5 +1,7 @@
 # homeserver
 
+**English** · [Español](README.es.md)
+
 Configuration of my Debian 13 homeserver running Docker and Dokploy.
 
 This repository only stores **configuration**:
@@ -34,7 +36,7 @@ The live files on the server stay where they are; this repo is a versioned copy.
 ## Network addresses
 
 Hard-coded LAN, router or Tailscale addresses are replaced by environment variables
-(for example `${LAN_IP}`, `${TAILSCALE_IP}`). Their real values live only in the
+(for example `${LAN_IP}`, `${TS_IP}`). Their real values live only in the
 server's `.env` files, which are never committed.
 
 ## Sync
