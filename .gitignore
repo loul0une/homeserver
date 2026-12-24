@@ -12,9 +12,11 @@
 # 3. Allowed files only
 !/.gitignore
 !/README.md
+!/README.fr.md
 !/README.es.md
 !/docs/**/*.md
 !/docs/images/*.png
+!/docs/images/*.svg
 !/scripts/*.sh
 !/scripts/stacks.list
 !**/docker-compose.yml
