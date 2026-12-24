@@ -7,9 +7,14 @@ This repository only stores **configuration**:
 - `docker-compose.yml` / `compose.yaml` files
 - `Dockerfile`s
 - `.env.example` templates (variable names only, no values)
+- a few redacted screenshots in `docs/images/`
 
 It never stores data, volumes, databases, real `.env` files, secrets, keys or IP addresses.
 The `.gitignore` is a strict allowlist: anything not explicitly allowed is ignored.
+
+![Homarr dashboard](docs/images/homarr.png)
+
+More in [docs/screenshots.md](docs/screenshots.md).
 
 ## Layout
 
